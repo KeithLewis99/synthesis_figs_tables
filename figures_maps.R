@@ -213,9 +213,9 @@ nf_waterbody_crop <- st_crop(nf_waterbody, bbox_sf)
 
 ## mapview ----
 # this is to identify objects and clean up the map a bit
-library(mapview)
+#library(mapview)
 
-mapview(nf_watercourses_crop)
+#mapview(nf_watercourses_crop)
 keep_ids <- c(11, 102, 67, 54, 66, 16, 78, 74, 76)
 target_rivers <- nf_watercourses_crop %>% slice(keep_ids)
 
@@ -223,7 +223,7 @@ keep_ids <- c(75)
 stream_diversion <- nf_watercourses_crop %>% slice(keep_ids)
 
 
-mapview(nf_waterbody_crop)
+#mapview(nf_waterbody_crop)
 # filter on values identified in mapview
 keep_ids <- c(1, 15, 17, 19, 42, 44)
 target_bodies <- nf_waterbody_crop %>% slice(keep_ids)
@@ -247,7 +247,7 @@ pam_map <- ggplot() +
     fill = NA,
     color = "black"
   ) +
-  geom_sf(data = target_rivers, color = "blue", size = 0.3) +
+  geom_sf(data = target_rivers, color = "black", size = 0.3) +
   geom_sf(data = stream_diversion, color = "black", size = 0.3, linetype = "dashed") +
   geom_sf(data = target_bodies, color = "black", size = 0.3) +
   coord_sf(xlim = c(-56.20, -55.95), ylim = c(48.83, 49.0), expand = FALSE) +
@@ -333,7 +333,7 @@ nf_waterbody_crop <- st_crop(nf_waterbody, bbox_sf)
 
 ## mapview ----
 # this is to identify objects and clean up the map a bit
-library(mapview)
+#library(mapview)
 
 #mapview(nf_watercourses_crop)
 keep_ids <- c(760, 157, 726, 581, 417, 705)
@@ -429,7 +429,7 @@ ggsave("Figures/GC_figs/GC_map_inset.png", gc_map, width = 8, height = 6, dpi = 
 # Combine using cowplot
 final_map_gc <- cowplot::ggdraw() +
   draw_plot(cc_map) +
-  draw_plot(gc_map_inset, x = 0.58, y = 0.1, width = 0.4, height = 0.4)
+  draw_plot(gc_map_inset, x = 0.7, y = 0.65, width = 0.3, height = 0.3)
 print(final_map_gc)
 ggsave("Figures/GC_figs/GC_map_w_inset.png", final_map_gc, width = 8, height = 6, dpi = 300, units = "in")
 
