@@ -432,24 +432,73 @@ mapview(water$osm_polygons) # this shows CC and
 
 keep_ids <- c(96:99)
 target_cc <- water$osm_polygons %>% slice(keep_ids)
+cc_merged <- st_union(target_cc)
 
 keep_ids <- c(1:2)
 target_lake <- water$osm_multipolygons %>% slice(keep_ids)
+lake_merged <- st_union(target_lake)
+
+cc_lake <- st_union(cc_merged, lake_merged)
+
+
+## EF sites ----
+gc_ef_sites <- st_read(
+  dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/synthesis_figs_tables/Data_geo/compensation_creek_EF",
+  layer = "KL Points_ExportFeatures"
+)
+
+
+st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/synthesis_figs_tables/Data_geo/compensation_creek_EF")
+
+# check if crs is the same
+st_crs(gc_ef_sites) == st_crs(cc_lake)
+
+
+
+
+
+
+# transform crs for nl_watercourse
+rb_sites <- st_transform(rb_sites, st_crs(newfoundland_island))
+st_crs(rb_sites) == st_crs(newfoundland_island) #
+
+fishways <- as.data.frame(matrix(
+  c(-58.7019, 47.6166,
+    -58.7053, 47.6197,
+    -58.7080, 47.6222),
+  ncol = 2, 
+  byrow = TRUE
+)
+)
+names(fishways) <- c("lon", "lat")
+
+
+fishways_sf <- st_as_sf(
+  fishways,
+  coords = c("lon", "lat"),
+  crs = 4326
+)
+
 
 ## good map - needs to be labelled
 ## GC_250K needs to be inset in the corner
 ## fix axes
 cc_map <- ggplot() +
   geom_sf(
-    data = target_cc,
-    fill = "lightblue",
-    colour = "blue"
+    data = cc_lake,
+    fill = "gray",
+    colour = "black"
   ) + 
   geom_sf(
-    data = target_lake,
+    data = gc_ef_sites,
     fill = "lightblue",
-    colour = "lightblue"
+    colour = "black"
   ) +
+  #  geom_sf(
+  #   data = lake_merged,
+  #  fill = "lightblue",
+  # colour = "black"
+  #) +
   coord_sf(xlim = c(-56.814, -56.777), ylim = c(48.187, 48.202), expand = FALSE) +
   theme_minimal() +
   scale_x_continuous(
@@ -458,7 +507,43 @@ cc_map <- ggplot() +
   ) +
   scale_y_continuous(
     breaks = seq(48.188, 48.202, by = 0.002),   # every second label
-    labels = scales::number_format(accuracy = 0.01)
+    labels = scales::number_format(accuracy = 0.001)
+  ) +
+  annotate("text", 
+           x = -56.788, 
+           y = 48.195, 
+           label = "Meelpaeg Lake",
+           angle = 32,
+           size = 5) + 
+  annotate("text", 
+           x = -56.805, 
+           y = 48.1958, 
+           label = "Compensation \n Creek",
+           size = 5) + 
+  annotate("text", 
+           x = -56.7895, 
+           y = 48.192, 
+           label = "Side Channels",
+           size = 5) + 
+  annotate(
+    "segment",
+    x = -56.793,
+    y = 48.192,
+    xend = -56.8,
+    yend = 48.1927,
+    colour = "black",
+    linewidth = 1,
+    arrow = arrow(type = "closed", length = unit(0.1, "cm"))
+  ) +
+  annotate(
+    "segment",
+    x = -56.793,
+    y = 48.192,
+    xend = -56.794,
+    yend = 48.1948,
+    colour = "black",
+    linewidth = 1,
+    arrow = arrow(type = "closed", length = unit(0.1, "cm"))
   ) +
   ylab("Latitude") +
   xlab("Longitude") +
@@ -629,260 +714,260 @@ final_plot <- plot_grid(row1, row2, ncol = 1, rel_heights = c(1, 2))
 ### Do the cropping before brining the data layer in!!!
 
 # crop while reading
-rb_bbox_sf <- st_bbox(
-  c(xmin = -58.69,
-    ymin = 47.617,
-    xmax = -58.74,
-    ymax = 47.72),
-  crs = st_crs(newfoundland_island)
-)
-
-# from https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Hydro/
-rb_watercourse_50K <- st_read(
-  dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro", 
-  layer = "watercourse_1",
-  wkt_filter = st_as_text(st_as_sfc(rb_bbox_sf))
-)
-
-st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro")
-
-# check if crs is the same
-st_crs(rb_watercourse_50K) == st_crs(large_polygons_island)
-st_crs(rb_watercourse_50K) == st_crs(newfoundland_island)
-
-# transform crs for nl_watercourse
-rb_watercourse_50K <- st_transform(rb_watercourse_50K, st_crs(newfoundland_island))
-st_crs(rb_watercourse_50K) == st_crs(newfoundland_island) # now they are T
-
-# intersection
-rb_watercourse_50K <- st_intersection(rb_watercourse_50K, newfoundland_island)
-
-# mapview(rb_watercourse_50K)
-keep_ids <- c(80, 66, 93, 25, 1, 92, 127, 45, 11, 65, 140, 99)
-rb_watercourse_50K <- rb_watercourse_50K %>% slice(keep_ids)
-
-## waterbodies ----
-# waterbody_2_2 is the only water_body object with data
-rb_waterbody_50K <- st_read(
-  dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro", 
-  layer = "waterbody_2_2",
-  wkt_filter = st_as_text(st_as_sfc(rb_bbox_sf)))
-
-st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro")
-
-# check if crs is the same
-st_crs(rb_waterbody_50K) == st_crs(newfoundland_island)
-
-
-# transform crs for nl_watercourse
-rb_waterbody_50K <- st_transform(rb_waterbody_50K, st_crs(newfoundland_island))
-st_crs(rb_waterbody_50K) == st_crs(newfoundland_island) #
-
-
-# intersection
-rb_waterbody_50K <- st_intersection(rb_waterbody_50K, newfoundland_island)
-
-# mapview(rb_waterbody_50K)
-keep_ids <- c(33, 361, 31, 210, 391, 404, 349, 242, 363, 225, 327, 342)
-rb_waterbody_50K <- rb_waterbody_50K %>% slice(keep_ids)
-
-
-
-# water linear ----
-rb_water_linear_50K1 <- st_read(
-  dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro", 
-  layer = "water_linear_flow_1_3",
-  wkt_filter = st_as_text(st_as_sfc(rb_bbox_sf)))
-
-st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro")
-
-# check if crs is the same
-st_crs(rb_water_linear_50K1) == st_crs(newfoundland_island)
-
-
-# transform crs for nl_watercourse
-rb_water_linear_50K1 <- st_transform(rb_water_linear_50K1, st_crs(newfoundland_island))
-st_crs(rb_water_linear_50K1) == st_crs(newfoundland_island) #
-
-
-# intersection
-rb_water_linear_50K1 <- st_intersection(rb_water_linear_50K1, newfoundland_island)
-
-
-# mapview(rb_water_linear_50K1)
-keep_ids <- c(696, 559, 598, 109, 430, 531, 356, 151, 745, 613, 417, 580, 209, 388, 665, 396)
-rb_water_linear_50K1 <- rb_water_linear_50K1 %>% slice(keep_ids)
-
-## plot ----
-rb_map_50K <- ggplot() +
-  geom_sf(data = newfoundland_island, fill = "gray95", color = "black") +
-  geom_sf(data = rb_watercourse_50K, color = "black", size = 0.3) +
-  geom_sf(data = rb_waterbody_50K, color = "black", size = 0.3) +
-  geom_sf(data = rb_water_linear_50K1, color = "black", size = 0.3) +
-  coord_sf(xlim = c(-58.7, -58.76), ylim = c(47.617, 47.69), expand = FALSE) +
-  # geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
-  #           aes(x = long + 0.2, y = lat + 0.03, label = "Meelpaeg \n Resovoir"),
-  #           nudge_y = 0.02, size = 6) + 
-  # geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
-  #           aes(x = long - 0.27, y = lat - 0.04, label = "Granite \n Lake"),
-  #           nudge_y = 0.02, size = 5) + 
-  # geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
-  #           aes(x = long - 0.06, y = lat + 0.001, label = "Granite \n Canal"),
-  #           nudge_y = 0.02, size = 5) + 
-  # geom_rect(aes(xmin = -56.77, ymin = 48.185, xmax = -56.82, ymax = 48.21, colour = "red"), fill = NA, linewidth = 1.25) +
-  theme_minimal() +
-  ylab("Latitude") +
-  xlab("Longitude") +
-  theme(axis.title = element_text(size = 18)) + # Increases both titles to 18pt
-  theme(axis.text = element_text(size = 14)) +
-#  annotation_north_arrow(location = "tl",which_north = "true",
-#                         pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
- #                        style = north_arrow_orienteering,width = unit(1, "cm"),
-  #                       height = unit(1, "cm")) +
-  annotation_scale() +
-  #labs(title = "Granite Canal") +
-  theme(legend.position = "none")
-
-rb_map_50K 
-
-rb_map_50K <- ggplot() +
-  geom_sf(data = newfoundland_island, fill = "gray95", color = "black") +
-  geom_sf(data = rb_watercourse_50K, color = "black", size = 0.3) +
-  geom_sf(data = rb_waterbody_50K, color = "black", size = 0.3) +
-  geom_sf(data = rb_water_linear_50K1, color = "black", size = 0.3) +
-  coord_sf(
-    xlim = c(-58.75, -58.69),
-    ylim = c(47.617, 47.69),
-    expand = FALSE
-  ) +
-  scale_x_continuous(
-    breaks = seq(-58.76, -58.70, by = 0.02),  # every second label
-    labels = abs                             # remove W and minus sign
-  ) +
-  scale_y_continuous(
-    breaks = seq(47.62, 47.68, by = 0.02),   # every second label
-    labels = scales::number_format(accuracy = 0.01)
-  ) +
-  xlab("Longitude") +
-  ylab("Latitude") +
-  theme_minimal() +
-  theme(
-    axis.title = element_text(size = 18),
-    axis.text = element_text(size = 14),
-    axis.text.x = element_text(
-      angle = 45,
-      hjust = 1,
-      vjust = 1
-    ),
-    legend.position = "none"
-  ) +
-  annotation_scale()
-rb_map_50K 
-
-ggsave("Figures/RB_figs/RB_map_50K.png", rb_map, width = 8, height = 6, dpi = 300, units = "in")
-
-
-# RB - openstreet ----
-## openstreetmap - this works quite well but need to go to OpenStreetMap to find the features of various objects
-### Don't use this ###
-library(osmdata)
-
-rb_bbox_os <- c(
-    xmin = -58.69,
-    ymin = 47.617,
-    xmax = -58.74,
-    ymax = 47.72
-    )
-
-rb_bbox_os <- c(
-  xmin = -58.74,
-  ymin = 47.617,
-  xmax = -58.69,
-  ymax = 47.72
-)
-#The most reliable approach is often to inspect the feature directly on OpenStreetMap:
-
-# Open https://www.openstreetmap.org
-#Zoom to approximately 48.194, -56.799.
-#Right-click the feature.
-#Choose Query Features.
-
-#This will show every OSM object at that location and its tags, for example:
-# I got the key and value from this
-water_rb <- opq(rb_bbox_os) |>
-  add_osm_feature(
-    key = "natural",
-    value = "water"
-  ) |>
-  osmdata_sf()
-
-
-# save the object ASAP - it is simply not worth trying to deal with open street map all the time - lots of delays and issues accessing.  
-saveRDS(water_rb, "water_rb.rds")
-water_rb <- readRDS("water_rb.rds")
-water_rb$osm_polygons
-water_rb$osm_multipolygons
-
-mapview(water_rb$osm_polygons) # this shows a bunch of lakes/ponds 
-#mapview(water_rb$osm_multipolygons) # shows RB river and some lakes
-#mapview(water_rb$osm_lines) # just shows the river
-
-
-keep_ids <- c(167, 178)
-target_lake <- water_rb$osm_polygons %>% slice(keep_ids)
-
-
-keep_ids <- c(1)
-target_river <- water_rb$osm_multipolygons %>% slice(keep_ids)
-
-#
-waterway_rb <- opq(rb_bbox_os) |>
-  add_osm_feature(
-    key = "waterway",
-    value = "stream"
-  ) |>
-  osmdata_sf()
-
-# save the object ASAP - it is simply not worth trying to deal with open street map all the time - lots of delays and issues accessing.  
-saveRDS(waterway_rb, "waterway_rb")
-waterway_rb <- readRDS("waterway_rb.rds")
-waterway_rb$osm_polygons
-waterway_rb$osm_multipolygons
-
-mapview(waterway_rb$osm_lines) # this shows CC and 
-
-keep_ids <- c(27, 134)
-target_streams <- waterway_rb$osm_lines %>% slice(keep_ids)
-
-
-## good map - needs to be labelled
-## GC_250K needs to be inset in the corner
-## fix axes
-rb_map <- ggplot() +
-  geom_sf(
-    data = target_streams,
-    fill = "lightblue",
-    colour = "blue"
-  ) + 
-  geom_sf(
-    data = target_river,
-    fill = "lightblue",
-    colour = "lightblue"
-  ) +
-  coord_sf(xlim = c(-58.69, -58.74), ylim = c(47.617, 47.72), expand = FALSE) +
-  theme_minimal() +
-  ylab("Latitude") +
-  xlab("Longitude") +
-  theme(axis.title = element_text(size = 18)) + # Increases both titles to 18pt
-  theme(axis.text = element_text(size = 12)) +
-  # annotation_north_arrow(location = "tl",which_north = "true",
-  #                        pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
-  #                        style = north_arrow_orienteering,width = unit(1, "cm"),
-  #                        height = unit(1, "cm")) +
-  annotation_scale() +
-  #labs(title = "Granite Canal") +
-  theme(legend.position = "none")
-rb_map
+# rb_bbox_sf <- st_bbox(
+#   c(xmin = -58.69,
+#     ymin = 47.617,
+#     xmax = -58.74,
+#     ymax = 47.72),
+#   crs = st_crs(newfoundland_island)
+# )
+# 
+# # from https://ftp.maps.canada.ca/pub/nrcan_rncan/vector/canvec/shp/Hydro/
+# rb_watercourse_50K <- st_read(
+#   dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro", 
+#   layer = "watercourse_1",
+#   wkt_filter = st_as_text(st_as_sfc(rb_bbox_sf))
+# )
+# 
+# st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro")
+# 
+# # check if crs is the same
+# st_crs(rb_watercourse_50K) == st_crs(large_polygons_island)
+# st_crs(rb_watercourse_50K) == st_crs(newfoundland_island)
+# 
+# # transform crs for nl_watercourse
+# rb_watercourse_50K <- st_transform(rb_watercourse_50K, st_crs(newfoundland_island))
+# st_crs(rb_watercourse_50K) == st_crs(newfoundland_island) # now they are T
+# 
+# # intersection
+# rb_watercourse_50K <- st_intersection(rb_watercourse_50K, newfoundland_island)
+# 
+# # mapview(rb_watercourse_50K)
+# keep_ids <- c(80, 66, 93, 25, 1, 92, 127, 45, 11, 65, 140, 99)
+# rb_watercourse_50K <- rb_watercourse_50K %>% slice(keep_ids)
+# 
+# ## waterbodies ----
+# # waterbody_2_2 is the only water_body object with data
+# rb_waterbody_50K <- st_read(
+#   dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro", 
+#   layer = "waterbody_2_2",
+#   wkt_filter = st_as_text(st_as_sfc(rb_bbox_sf)))
+# 
+# st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro")
+# 
+# # check if crs is the same
+# st_crs(rb_waterbody_50K) == st_crs(newfoundland_island)
+# 
+# 
+# # transform crs for nl_watercourse
+# rb_waterbody_50K <- st_transform(rb_waterbody_50K, st_crs(newfoundland_island))
+# st_crs(rb_waterbody_50K) == st_crs(newfoundland_island) #
+# 
+# 
+# # intersection
+# rb_waterbody_50K <- st_intersection(rb_waterbody_50K, newfoundland_island)
+# 
+# # mapview(rb_waterbody_50K)
+# keep_ids <- c(33, 361, 31, 210, 391, 404, 349, 242, 363, 225, 327, 342)
+# rb_waterbody_50K <- rb_waterbody_50K %>% slice(keep_ids)
+# 
+# 
+# 
+# # water linear ----
+# rb_water_linear_50K1 <- st_read(
+#   dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro", 
+#   layer = "water_linear_flow_1_3",
+#   wkt_filter = st_as_text(st_as_sfc(rb_bbox_sf)))
+# 
+# st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/base_layers/canvec_50K_NL/canvec_50K_NL_Hydro")
+# 
+# # check if crs is the same
+# st_crs(rb_water_linear_50K1) == st_crs(newfoundland_island)
+# 
+# 
+# # transform crs for nl_watercourse
+# rb_water_linear_50K1 <- st_transform(rb_water_linear_50K1, st_crs(newfoundland_island))
+# st_crs(rb_water_linear_50K1) == st_crs(newfoundland_island) #
+# 
+# 
+# # intersection
+# rb_water_linear_50K1 <- st_intersection(rb_water_linear_50K1, newfoundland_island)
+# 
+# 
+# # mapview(rb_water_linear_50K1)
+# keep_ids <- c(696, 559, 598, 109, 430, 531, 356, 151, 745, 613, 417, 580, 209, 388, 665, 396)
+# rb_water_linear_50K1 <- rb_water_linear_50K1 %>% slice(keep_ids)
+# 
+# ## plot ----
+# rb_map_50K <- ggplot() +
+#   geom_sf(data = newfoundland_island, fill = "gray95", color = "black") +
+#   geom_sf(data = rb_watercourse_50K, color = "black", size = 0.3) +
+#   geom_sf(data = rb_waterbody_50K, color = "black", size = 0.3) +
+#   geom_sf(data = rb_water_linear_50K1, color = "black", size = 0.3) +
+#   coord_sf(xlim = c(-58.7, -58.76), ylim = c(47.617, 47.69), expand = FALSE) +
+#   # geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
+#   #           aes(x = long + 0.2, y = lat + 0.03, label = "Meelpaeg \n Resovoir"),
+#   #           nudge_y = 0.02, size = 6) + 
+#   # geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
+#   #           aes(x = long - 0.27, y = lat - 0.04, label = "Granite \n Lake"),
+#   #           nudge_y = 0.02, size = 5) + 
+#   # geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
+#   #           aes(x = long - 0.06, y = lat + 0.001, label = "Granite \n Canal"),
+#   #           nudge_y = 0.02, size = 5) + 
+#   # geom_rect(aes(xmin = -56.77, ymin = 48.185, xmax = -56.82, ymax = 48.21, colour = "red"), fill = NA, linewidth = 1.25) +
+#   theme_minimal() +
+#   ylab("Latitude") +
+#   xlab("Longitude") +
+#   theme(axis.title = element_text(size = 18)) + # Increases both titles to 18pt
+#   theme(axis.text = element_text(size = 14)) +
+# #  annotation_north_arrow(location = "tl",which_north = "true",
+# #                         pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
+#  #                        style = north_arrow_orienteering,width = unit(1, "cm"),
+#   #                       height = unit(1, "cm")) +
+#   annotation_scale() +
+#   #labs(title = "Granite Canal") +
+#   theme(legend.position = "none")
+# 
+# rb_map_50K 
+# 
+# rb_map_50K <- ggplot() +
+#   geom_sf(data = newfoundland_island, fill = "gray95", color = "black") +
+#   geom_sf(data = rb_watercourse_50K, color = "black", size = 0.3) +
+#   geom_sf(data = rb_waterbody_50K, color = "black", size = 0.3) +
+#   geom_sf(data = rb_water_linear_50K1, color = "black", size = 0.3) +
+#   coord_sf(
+#     xlim = c(-58.75, -58.69),
+#     ylim = c(47.617, 47.69),
+#     expand = FALSE
+#   ) +
+#   scale_x_continuous(
+#     breaks = seq(-58.76, -58.70, by = 0.02),  # every second label
+#     labels = abs                             # remove W and minus sign
+#   ) +
+#   scale_y_continuous(
+#     breaks = seq(47.62, 47.68, by = 0.02),   # every second label
+#     labels = scales::number_format(accuracy = 0.01)
+#   ) +
+#   xlab("Longitude") +
+#   ylab("Latitude") +
+#   theme_minimal() +
+#   theme(
+#     axis.title = element_text(size = 18),
+#     axis.text = element_text(size = 14),
+#     axis.text.x = element_text(
+#       angle = 45,
+#       hjust = 1,
+#       vjust = 1
+#     ),
+#     legend.position = "none"
+#   ) +
+#   annotation_scale()
+# rb_map_50K 
+# 
+# ggsave("Figures/RB_figs/RB_map_50K.png", rb_map, width = 8, height = 6, dpi = 300, units = "in")
+# 
+# 
+# # RB - openstreet ----
+# ## openstreetmap - this works quite well but need to go to OpenStreetMap to find the features of various objects
+# ### Don't use this ###
+# library(osmdata)
+# 
+# rb_bbox_os <- c(
+#     xmin = -58.69,
+#     ymin = 47.617,
+#     xmax = -58.74,
+#     ymax = 47.72
+#     )
+# 
+# rb_bbox_os <- c(
+#   xmin = -58.74,
+#   ymin = 47.617,
+#   xmax = -58.69,
+#   ymax = 47.72
+# )
+# #The most reliable approach is often to inspect the feature directly on OpenStreetMap:
+# 
+# # Open https://www.openstreetmap.org
+# #Zoom to approximately 48.194, -56.799.
+# #Right-click the feature.
+# #Choose Query Features.
+# 
+# #This will show every OSM object at that location and its tags, for example:
+# # I got the key and value from this
+# water_rb <- opq(rb_bbox_os) |>
+#   add_osm_feature(
+#     key = "natural",
+#     value = "water"
+#   ) |>
+#   osmdata_sf()
+# 
+# 
+# # save the object ASAP - it is simply not worth trying to deal with open street map all the time - lots of delays and issues accessing.  
+# saveRDS(water_rb, "water_rb.rds")
+# water_rb <- readRDS("water_rb.rds")
+# water_rb$osm_polygons
+# water_rb$osm_multipolygons
+# 
+# mapview(water_rb$osm_polygons) # this shows a bunch of lakes/ponds 
+# #mapview(water_rb$osm_multipolygons) # shows RB river and some lakes
+# #mapview(water_rb$osm_lines) # just shows the river
+# 
+# 
+# keep_ids <- c(167, 178)
+# target_lake <- water_rb$osm_polygons %>% slice(keep_ids)
+# 
+# 
+# keep_ids <- c(1)
+# target_river <- water_rb$osm_multipolygons %>% slice(keep_ids)
+# 
+# #
+# waterway_rb <- opq(rb_bbox_os) |>
+#   add_osm_feature(
+#     key = "waterway",
+#     value = "stream"
+#   ) |>
+#   osmdata_sf()
+# 
+# # save the object ASAP - it is simply not worth trying to deal with open street map all the time - lots of delays and issues accessing.  
+# saveRDS(waterway_rb, "waterway_rb")
+# waterway_rb <- readRDS("waterway_rb.rds")
+# waterway_rb$osm_polygons
+# waterway_rb$osm_multipolygons
+# 
+# mapview(waterway_rb$osm_lines) # this shows CC and 
+# 
+# keep_ids <- c(27, 134)
+# target_streams <- waterway_rb$osm_lines %>% slice(keep_ids)
+# 
+# 
+# ## good map - needs to be labelled
+# ## GC_250K needs to be inset in the corner
+# ## fix axes
+# rb_map <- ggplot() +
+#   geom_sf(
+#     data = target_streams,
+#     fill = "lightblue",
+#     colour = "blue"
+#   ) + 
+#   geom_sf(
+#     data = target_river,
+#     fill = "lightblue",
+#     colour = "lightblue"
+#   ) +
+#   coord_sf(xlim = c(-58.69, -58.74), ylim = c(47.617, 47.72), expand = FALSE) +
+#   theme_minimal() +
+#   ylab("Latitude") +
+#   xlab("Longitude") +
+#   theme(axis.title = element_text(size = 18)) + # Increases both titles to 18pt
+#   theme(axis.text = element_text(size = 12)) +
+#   # annotation_north_arrow(location = "tl",which_north = "true",
+#   #                        pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
+#   #                        style = north_arrow_orienteering,width = unit(1, "cm"),
+#   #                        height = unit(1, "cm")) +
+#   annotation_scale() +
+#   #labs(title = "Granite Canal") +
+#   theme(legend.position = "none")
+# rb_map
 
 
 # shape file ----
@@ -938,7 +1023,7 @@ fishways_sf <- st_as_sf(
 ## This is the RB plot
 rb_map_50K <- ggplot() +
   geom_sf(data = rb_resovoir, color = "black", size = 0.3) +
-  geom_sf(data = lakes_poly, fill="lightblue", color = "black", size = 0.3) +
+  geom_sf(data = lakes_poly, fill="gray", color = "black", size = 0.3) +
   geom_sf(data = rb_sites, color = "black", size = 3) +
   geom_sf(data = fishways_sf, color = "black", shape = 8, size = 3) +
   coord_sf(
