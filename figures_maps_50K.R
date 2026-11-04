@@ -4,8 +4,9 @@
 # start by making maps in figures-maps.R - just the Canada and NL maps ~ L162
 # Ultimately, we want to bring everything together in a plot like what Guillaume has proposed.
 
-
+# Start with 'figures_maps.R'
 # PB ----
+# this is fine but not needed for PB
 bbox_pb <- st_bbox(
   c(xmin = -56.2,
     ymin = 48.83,
@@ -35,7 +36,7 @@ st_crs(pb_watercourse_50K) == st_crs(newfoundland_island) # now they are T
 pb_watercourse_50K <- st_intersection(pb_watercourse_50K, newfoundland_island)
 
 
-mapview(pb_watercourse_50K)
+# mapview(pb_watercourse_50K)
 keep_ids <- c(272, 74, 418, 289, 417, 386, 316, 100, 216, 254, 228, 264, 413, 430, 423, 161, 320, 413, 264, 450, 423, 344, 359, 204, 441, 271, 228, 175)
 target_rivers <- pb_watercourse_50K %>% slice(keep_ids)
 
@@ -123,11 +124,8 @@ ggsave("Figures/PB_figs/Pam_map_50K_no_north_arrow.png", pam_map, width = 8, hei
 
 
 
-# GC -----
-# the figure in figures_maps.R is fine for the first layer
-
 # Granite ----
-# limit the amount of data 
+# limit the amount of data  - this speeds things up by 10-15 seconds for 1:250K but its MUCH faster for 1:50K
 bbox_gc_250 <- st_bbox(c(xmin = -56.35, ymin = 48.1, xmax = -57.3, ymax = 48.4),
                    crs = st_crs(newfoundland_island))  # match whatever CRS your CHS data is in
 
@@ -176,15 +174,15 @@ gc_waterbody_250 <- st_intersection(gc_waterbody_250, newfoundland_island)
 
 ## mapview ----
 # this is to identify objects and clean up the map a bit
-library(mapview)
 
-mapview(gc_watercourse_250)
+
+#mapview(gc_watercourse_250)
 #keep_ids <- c(760, 157, 726, 581, 417, 705)
 keep_ids <- c(786, 725, 156, 580, 759, 704, 416)
 target_rivers <- gc_watercourse_250 %>% slice(keep_ids)
 
 
-mapview(gc_waterbody_250)
+#mapview(gc_waterbody_250)
 # filter on values identified in mapview
 keep_ids <- c(425, 622)
 target_bodies <- gc_waterbody_250 %>% slice(keep_ids)
@@ -258,7 +256,7 @@ final_map_gc <- ggdraw() +
   )
 
 
-
+#####PROBLEM#####
 final_map_gc <- cowplot::ggdraw() +
   draw_plot(cc_map) +
   draw_plot(inset_map_gc, x = 0.75, y = 0.25, width = 0.35, height = 0.2)
@@ -352,10 +350,8 @@ gc_water_linearflow_1_3 <- st_intersection(gc_water_linearflow_1_3, newfoundland
 
 
 
-library(mapview)
+#mapview(gc_waterbody_50K)
 
-mapview(gc_waterbody_50K)
-mapview(nl_water_linearflow_1_1_crop)
 
 
 ## plot ----
@@ -390,39 +386,42 @@ gc_map_50K <- ggplot() +
 
 gc_map_50K
 
+
+# It took multiple efforts to get this right! Comment out the first part so that you don't redo it
+
 # Compensation Creek ----
 ## openstreetmap - this works quite well but need to go to OpenStreetMap to find the features of various objects
 
 # 1. Force the package to use the main global Overpass server
-set_overpass_url("https://overpass-api.de/api/interpreter")
-
-library(osmdata)
-
-bb <- c(
-  xmin = -56.81,
-  ymin = 48.185,
-  xmax = -56.78,
-  ymax = 48.2
-)
-#The most reliable approach is often to inspect the feature directly on OpenStreetMap:
-  
- # Open https://www.openstreetmap.org
-#Zoom to approximately 48.194, -56.799.
-#Right-click the feature.
-#Choose Query Features.
-
-#This will show every OSM object at that location and its tags, for example:
-# I got the key and value from this
-water <- opq(bb) |>
-  add_osm_feature(
-    key = "natural",
-    value = "water"
-  ) |>
-  osmdata_sf()
-
-
-# save the object ASAP - it is simply not worth trying to deal with open street map all the time - lots of delays and issues accessing.  
-saveRDS(water, "water_osm.rds")
+# set_overpass_url("https://overpass-api.de/api/interpreter")
+# 
+# library(osmdata)
+# 
+# bb <- c(
+#   xmin = -56.81,
+#   ymin = 48.185,
+#   xmax = -56.78,
+#   ymax = 48.2
+# )
+# #The most reliable approach is often to inspect the feature directly on OpenStreetMap:
+#   
+#  # Open https://www.openstreetmap.org
+# #Zoom to approximately 48.194, -56.799.
+# #Right-click the feature.
+# #Choose Query Features.
+# 
+# #This will show every OSM object at that location and its tags, for example:
+# # I got the key and value from this
+# water <- opq(bb) |>
+#   add_osm_feature(
+#     key = "natural",
+#     value = "water"
+#   ) |>
+#   osmdata_sf()
+# 
+# 
+# # save the object ASAP - it is simply not worth trying to deal with open street map all the time - lots of delays and issues accessing.  
+# saveRDS(water, "water_osm.rds")
 water <- readRDS("water_osm.rds")
 water$osm_polygons
 water$osm_multipolygons
@@ -442,45 +441,17 @@ cc_lake <- st_union(cc_merged, lake_merged)
 
 
 ## EF sites ----
+## for Granite Canal
 gc_ef_sites <- st_read(
   dsn = "C:/Users/lewiske/Documents/CAFE/projects/restoration/synthesis_figs_tables/Data_geo/compensation_creek_EF",
   layer = "KL Points_ExportFeatures"
 )
 
-
 st_layers("C:/Users/lewiske/Documents/CAFE/projects/restoration/synthesis_figs_tables/Data_geo/compensation_creek_EF")
-
 # check if crs is the same
 st_crs(gc_ef_sites) == st_crs(cc_lake)
 
 
-
-
-
-
-# transform crs for nl_watercourse
-rb_sites <- st_transform(rb_sites, st_crs(newfoundland_island))
-st_crs(rb_sites) == st_crs(newfoundland_island) #
-
-fishways <- as.data.frame(matrix(
-  c(-58.7019, 47.6166,
-    -58.7053, 47.6197,
-    -58.7080, 47.6222),
-  ncol = 2, 
-  byrow = TRUE
-)
-)
-names(fishways) <- c("lon", "lat")
-
-
-fishways_sf <- st_as_sf(
-  fishways,
-  coords = c("lon", "lat"),
-  crs = 4326
-)
-
-
-## good map - needs to be labelled
 ## GC_250K needs to be inset in the corner
 ## fix axes
 cc_map <- ggplot() +
@@ -687,6 +658,7 @@ cc_map
 
 
 # combine all maps -----
+## this was a good idea but I abandoned it  - better than cutting and pasting 4 figs.
 
 # 2x2 layout where:
 # - Left column is twice as wide as the right column
@@ -1018,6 +990,7 @@ fishways_sf <- st_as_sf(
   coords = c("lon", "lat"),
   crs = 4326
 )
+
 
 # combined -----
 ## This is the RB plot
