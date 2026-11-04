@@ -12,7 +12,7 @@ library(ggspatial)
 library(mapview)
 library(leaflet)
 
-# basic map ----
+# Data ----
 # layers 
 # Get Canada map at province level
 canada <- ne_states(country = "Canada", returnclass = "sf")
@@ -65,31 +65,6 @@ large_polygons_island <- large_polygons2[coords[, 1] > -58 & coords[, 2] < 52, ]
 newfoundland_island <- st_union(large_polygons_island) %>% st_sf()
 
 
-## inset CAN----
-canada_outline <- ne_states(country = "Canada", returnclass = "sf")
-
-inset_map <- ggplot(canada_outline) +
-  geom_sf(fill = "white", color = "gray50") +
-  geom_sf(data = nl, fill = "gray90", color = "black") +
-  geom_rect(aes(xmin = -60, xmax = -51, ymin = 46.5, ymax = 52, colour = "red"), fill = NA, linewidth = 1.25) +
-  coord_sf(
-    xlim = c(-142, -50.5),
-    ylim = c(41, 84),
-    expand = FALSE
-  ) +
-  theme_void() +
-  theme(legend.position = "none")
-
-# Wrap the inset in a plot with a border
-inset_map <- inset_map +
-  theme(
-    plot.background = element_rect(
-      colour = "black",
-      fill = "white",
-      linewidth = 0.8
-    ),
-    plot.margin = margin(0, 0, 0, 0)
-  )
 
 # framed_inset <- ggplot() +
 #   theme_void() +
@@ -112,60 +87,6 @@ study.areas <- data.frame(name = c("Rose Blanche River",
                            yend = c(47.85, 48.35, 48.886), # , 48.1 # arrow
                            xend = c(-58, -57, -56.119) # , -54.4
   )
-
-## draw map ----
-main_map <- ggplot(newfoundland_island) +
-  geom_sf(fill = "grey", color = "black") +
-  geom_point(data = study.areas, aes(long, lat)) +
-  geom_text(data = study.areas, aes(x, y, label = name), size = 4) +
-  # geom_segment(data = study.areas,
-  #              aes(x = xend, y = yend, xend = long, yend = lat),
-  #              arrow = arrow(length = unit(0.01, "npc"))
-  # ) +
-  ylab("Latitude") +
-  xlab("Longitude") +
-  theme_minimal() +
-  # annotation_north_arrow(location = "tl",which_north = "true", 
-  #                        pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
-  #                        style = north_arrow_orienteering,width = unit(1, "cm"), 
-  #                        height = unit(1, "cm")) +
-  annotation_scale() +
-  #  coord_fixed(1.3) +
-  theme(
-    axis.title = element_text(size = 18),
-    axis.text = element_text(size = 14),
-  ) #+
-#  theme_minimal()
-main_map
-ggsave("Figures/3study_areas.png", main_map, width = 8, height = 6, dpi = 300, units = "in")
-
-main_map_no_text_no_compass <- ggplot(newfoundland_island) +
-  geom_sf(fill = "grey", color = "black") +
-  geom_point(data = study.areas, aes(long, lat)) +
-  #geom_text(data = study.areas, aes(x, y, label = name )) +
-  # geom_segment(data = study.areas,
-  #              aes(x = xend, y = yend, xend = long, yend = lat),
-  #              arrow = arrow(length = unit(0.01, "npc"))
-  # ) +
-  ylab("Latitude") +
-  xlab("Longitude") +
-  # annotation_north_arrow(location = "tl",which_north = "true", 
-  #                        pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
-  #                        style = north_arrow_orienteering,width = unit(1, "cm"), 
-  #                        height = unit(1, "cm")) +
-  annotation_scale() +
-  #  coord_fixed(1.3) +
-  theme_minimal()
-main_map_no_text_no_compass
-ggsave("Figures/3study_areas.png", main_map, width = 8, height = 6, dpi = 300, units = "in")
-
-
-# Combine using cowplot
-final_map <- cowplot::ggdraw() +
-  draw_plot(main_map) +
-  draw_plot(inset_map, x = 0.61, y = 0.69, width = 0.3, height = 0.3)
-print(final_map)
-ggsave("Figures/3study_areas_inset.png", final_map, width = 8, height = 6, dpi = 300, units = "in")
 
 
 # watercourses ----
@@ -202,6 +123,93 @@ st_crs(nl_waterbody) == st_crs(newfoundland_island) #
 
 # intersection
 nf_waterbody <- st_intersection(nl_waterbody, newfoundland_island)
+
+
+
+
+# MAPS ----
+## NF + inset ----
+## inset CAN----
+canada_outline <- ne_states(country = "Canada", returnclass = "sf")
+
+inset_map <- ggplot(canada_outline) +
+  geom_sf(fill = "white", color = "gray50") +
+  geom_sf(data = nl, fill = "gray90", color = "black") +
+  geom_rect(aes(xmin = -60, xmax = -51, ymin = 46.5, ymax = 52, colour = "red"), fill = NA, linewidth = 1.25) +
+  coord_sf(
+    xlim = c(-142, -50.5),
+    ylim = c(41, 84),
+    expand = FALSE
+  ) +
+  theme_void() +
+  theme(legend.position = "none")
+
+# Wrap the inset in a plot with a border
+inset_map <- inset_map +
+  theme(
+    plot.background = element_rect(
+      colour = "black",
+      fill = "white",
+      linewidth = 0.8
+    ),
+    plot.margin = margin(0, 0, 0, 0)
+  )
+
+
+main_map <- ggplot(newfoundland_island) +
+  geom_sf(fill = "grey", color = "black") +
+  geom_point(data = study.areas, aes(long, lat)) +
+  geom_text(data = study.areas, aes(x, y, label = name), size = 4) +
+  # geom_segment(data = study.areas,
+  #              aes(x = xend, y = yend, xend = long, yend = lat),
+  #              arrow = arrow(length = unit(0.01, "npc"))
+  # ) +
+  ylab("Latitude") +
+  xlab("Longitude") +
+  theme_minimal() +
+  # annotation_north_arrow(location = "tl",which_north = "true", 
+  #                        pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
+  #                        style = north_arrow_orienteering,width = unit(1, "cm"), 
+  #                        height = unit(1, "cm")) +
+  annotation_scale() +
+  #  coord_fixed(1.3) +
+  theme(
+    axis.title = element_text(size = 18),
+    axis.text = element_text(size = 14),
+  ) #+
+#  theme_minimal()
+main_map
+ggsave("Figures/3study_areas.png", main_map, width = 8, height = 6, dpi = 300, units = "in")
+
+# main_map_no_text_no_compass <- ggplot(newfoundland_island) +
+#   geom_sf(fill = "grey", color = "black") +
+#   geom_point(data = study.areas, aes(long, lat)) +
+#   #geom_text(data = study.areas, aes(x, y, label = name )) +
+#   # geom_segment(data = study.areas,
+#   #              aes(x = xend, y = yend, xend = long, yend = lat),
+#   #              arrow = arrow(length = unit(0.01, "npc"))
+#   # ) +
+#   ylab("Latitude") +
+#   xlab("Longitude") +
+#   # annotation_north_arrow(location = "tl",which_north = "true", 
+#   #                        pad_x = unit(0.1, "cm"), pad_y = unit(0.1, "cm"),
+#   #                        style = north_arrow_orienteering,width = unit(1, "cm"), 
+#   #                        height = unit(1, "cm")) +
+#   annotation_scale() +
+#   #  coord_fixed(1.3) +
+#   theme_minimal()
+# main_map_no_text_no_compass
+# ggsave("Figures/3study_areas.png", main_map, width = 8, height = 6, dpi = 300, units = "in")
+
+
+# Combine using cowplot
+final_map <- cowplot::ggdraw() +
+  draw_plot(main_map) +
+  draw_plot(inset_map, x = 0.61, y = 0.69, width = 0.3, height = 0.3)
+print(final_map)
+ggsave("Figures/3study_areas_inset.png", final_map, width = 8, height = 6, dpi = 300, units = "in")
+
+
 
 
 # Pamehac ----
@@ -316,6 +324,7 @@ inset_main_map <- main_map +
 
 
 # Combine using cowplot
+## FIX THIS - THE TEXT ON INSET IS too large
 final_map_pam <- cowplot::ggdraw() +
   draw_plot(pam_map) +
   draw_plot(inset_main_map, x = 0.55, y = 0.65, width = 0.3, height = 0.3)
@@ -390,6 +399,7 @@ ggsave("Figures/GC_figs/GC_map.png", gc_map, width = 8, height = 6, dpi = 300, u
 
 
 ## inset ----
+# scale the text on the inset map
 gc_map_inset <- ggplot() +
   geom_sf(data = newfoundland_island, fill = NA, color = "black") +
   geom_sf(data = target_rivers, color = "black", size = 0.3) +
@@ -426,6 +436,7 @@ ggsave("Figures/GC_figs/GC_map_inset.png", gc_map, width = 8, height = 6, dpi = 
 
 
 ## combine  ----
+# get map from figures_maps_50K
 # Combine using cowplot
 final_map_gc <- cowplot::ggdraw() +
   draw_plot(cc_map) +
