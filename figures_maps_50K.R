@@ -481,10 +481,10 @@ cc_map <- ggplot() +
     labels = scales::number_format(accuracy = 0.001)
   ) +
   annotate("text", 
-           x = -56.788, 
-           y = 48.195, 
-           label = "Meelpaeg Lake",
-           angle = 32,
+           x = -56.79, 
+           y = 48.191, 
+           label = "Meelpaeg \n Resovoir",
+           angle = 20,
            size = 5) + 
   annotate("text", 
            x = -56.805, 
@@ -492,14 +492,14 @@ cc_map <- ggplot() +
            label = "Compensation \n Creek",
            size = 5) + 
   annotate("text", 
-           x = -56.7895, 
-           y = 48.192, 
+           x = -56.797, 
+           y = 48.189, 
            label = "Side Channels",
            size = 5) + 
   annotate(
     "segment",
-    x = -56.793,
-    y = 48.192,
+    x = -56.797,
+    y = 48.190,
     xend = -56.8,
     yend = 48.1927,
     colour = "black",
@@ -508,8 +508,8 @@ cc_map <- ggplot() +
   ) +
   annotate(
     "segment",
-    x = -56.793,
-    y = 48.192,
+    x = -56.797,
+    y = 48.190,
     xend = -56.794,
     yend = 48.1948,
     colour = "black",

@@ -407,14 +407,14 @@ gc_map_inset <- ggplot() +
   coord_sf(xlim = c(-57.3, -56.4), ylim = c(48.0, 48.4), expand = FALSE) +
   theme_minimal() +
   geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
-            aes(x = long + 0.22, y = lat + 0.03, label = "Meelpaeg \n Resovoir"),
-            nudge_y = 0.02, size = 3) + 
+            aes(x = long + 0.07, y = lat + 0.14, label = "Meelpaeg \n Resovoir"),
+            nudge_y = 0.02, size = 4.5) + 
   geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
-            aes(x = long - 0.27, y = lat - 0.02, label = "Granite \n Lake"),
-            nudge_y = 0.02, size = 3) + 
+            aes(x = long - 0.27, y = lat - 0.015, label = "Granite \n Lake"),
+            nudge_y = 0.02, size = 4.5) + 
   geom_text(data = study.areas[study.areas$name == "Granite Canal", ],
-            aes(x = long - 0.06, y = lat + 0.02, label = "Granite \n Canal"),
-            nudge_y = 0.02, size = 3) + 
+            aes(x = long - 0.06, y = lat + 0.06, label = "Granite \n Canal"),
+            nudge_y = 0.02, size = 4.5) + 
   geom_rect(aes(xmin = -56.77, ymin = 48.185, xmax = -56.82, ymax = 48.21, colour = "red"), fill = NA, linewidth = 1.25) +
   scale_x_continuous(
     breaks = seq(-57.2, -56.4, by = 0.2),  # every second label
@@ -426,8 +426,8 @@ gc_map_inset <- ggplot() +
   ) +
   ylab("Latitude") +
   xlab("Longitude") +
-  theme(axis.title = element_text(size = 8)) + # Increases both titles to 18pt
-  theme(axis.text = element_text(size = 6)) +
+  theme(axis.title = element_text(size = 14)) + # Increases both titles to 18pt
+  theme(axis.text = element_text(size = 12)) +
   annotation_scale() +
   theme(legend.position = "none")
 
@@ -439,11 +439,19 @@ ggsave("Figures/GC_figs/GC_map_inset.png", gc_map, width = 8, height = 6, dpi = 
 # get map from figures_maps_50K
 # Combine using cowplot
 final_map_gc <- cowplot::ggdraw() +
-  draw_plot(cc_map) +
-  draw_plot(gc_map_inset, x = 0.7, y = 0.65, width = 0.3, height = 0.3)
+  #draw_plot(cc_map) +
+  #draw_plot(gc_map_inset, x = 0.7, y = 0.65, width = 0.3, height = 0.3)
+  # draw_plot(cc_map, width = 0.9, height = 0.9) +
+  # draw_plot(gc_map_inset, x = 0.6, y = 0.6, width = 0.4, height = 0.4)
+  # draw_plot(cc_map, width = 0.85, height = 0.85) +
+  # draw_plot(gc_map_inset, x = 0.55, y = 0.55, width = 0.45, height = 0.45)
+  draw_plot(cc_map, width = 0.7, height = 0.7) +
+  draw_plot(gc_map_inset, x = 0.44, y = 0.44, width = 0.57, height = 0.57)
+
 print(final_map_gc)
 ggsave("Figures/GC_figs/GC_map_w_inset.png", final_map_gc, width = 8, height = 6, dpi = 300, units = "in")
 
+ggsave("Figures/GC_figs/GC_map_w_inset1.png", final_map_gc, width = 8, height = 6, dpi = 600, units = "in")
 
 
 # I spent a lot of time trying to figure out how to a layer from Compensation Creek but its just too small and none of the below worked.  Just hacked it with the above map and Neils figures from Seminar_SPERA2015_2016.pdf
